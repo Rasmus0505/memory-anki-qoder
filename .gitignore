@@ -1,0 +1,24 @@
+# Dependencies & build
+node_modules/
+dist/
+coverage/
+.vite/
+.turbo/
+.eslintcache
+*.tsbuildinfo
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+
+# Logs & caches
+*.log
+.cache/
+.tmp/
+.claude/
+.agents/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

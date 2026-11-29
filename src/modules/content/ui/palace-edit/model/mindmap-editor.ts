@@ -1,0 +1,72 @@
+﻿import {
+  countEditorDocNodes,
+  fingerprintEditorDoc,
+} from '@/shared/lib/applyProgrammaticEditorState'
+import type {
+  MindMapDoc,
+  MindMapDocNode,
+  MindMapEditorState,
+} from '@/shared/api/contracts'
+
+export type RangeTarget = number | 'new' | null
+export type MindMapDisplayMode = 'edit' | 'preview' | 'recall'
+export type EditorMode = MindMapDisplayMode
+
+export function parseMindMapDoc(value: unknown): MindMapDoc | null {
+  if (!value) return null
+  if (typeof value === 'string') {
+    try {
+      const parsed = JSON.parse(value)
+      return parsed && typeof parsed === 'object' ? (parsed as MindMapDoc) : null
+    } catch {
+      return null
+    }
+  }
+  return typeof value === 'object' ? (value as MindMapDoc) : null
+}
+
+export function buildMindMapImportValidationFingerprint(
+  editorDoc: MindMapEditorState['editor_doc'],
+  palaceTitle: string,
+) {
+  const parsedDoc = parseMindMapDoc(editorDoc)
+  if (!parsedDoc?.root || typeof parsedDoc.root !== 'object') {
+    return fingerprintEditorDoc(editorDoc)
+  }
+
+  try {
+    const comparableDoc = structuredClone(parsedDoc) as MindMapDoc
+
+    const visit = (node: MindMapDocNode | null | undefined, isRoot = false) => {
+      if (!node || typeof node !== 'object') return
+      const currentData = node.data && typeof node.data === 'object' ? node.data : {}
+      const nextData = { ...currentData }
+      delete nextData.uid
+      delete nextData.memoryAnkiId
+      delete nextData.memoryAnkiNodeType
+      if (nextData.note == null || nextData.note === '') {
+        delete nextData.note
+      }
+      if (isRoot) {
+        nextData.text = palaceTitle || String(nextData.text ?? '')
+        nextData.memoryAnkiRootKind = 'palace'
+      } else {
+        delete nextData.memoryAnkiRootKind
+      }
+      node.data = nextData
+
+      const children = Array.isArray(node.children) ? node.children : []
+      node.children = children
+      children.forEach((child) => visit(child, false))
+    }
+
+    visit(comparableDoc.root, true)
+    return fingerprintEditorDoc(comparableDoc)
+  } catch {
+    return fingerprintEditorDoc(editorDoc)
+  }
+}
+
+export function buildImportExpectedNodeCount(editorDoc: MindMapEditorState['editor_doc']) {
+  return countEditorDocNodes(editorDoc)
+}

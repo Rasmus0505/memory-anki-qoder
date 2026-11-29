@@ -1,0 +1,207 @@
+import { buildQuizQuestionCopyBlock, type QuizRuntimeState } from '@/modules/quiz/public'
+import { formatQuizAnswerInfo } from './quizAnswerCopyText'
+import type { AttackPackConfig } from './attackPackConfig'
+import {
+  buildRemediationPromptHeader,
+  type PriorRoundWrongRecord,
+  type RemediationPromptStrategy,
+  type UnitDiagnosisContext,
+} from './remediationPrompts'
+import type { PalaceQuizQuestion, QuizNodeBindingEdge } from '@/shared/api/contracts'
+import { buildMindMapOutlineText } from '@/shared/lib/mindMapOutlineText'
+import { stripMindMapHtml } from '@/shared/lib/mindmapRichText'
+
+/**
+ * 导出错题 puts this round's wrong questions on the clipboard, optionally with
+ * the full palace behind them. The shape mirrors 复制题目 — numbered stem,
+ * options, answer, 解析 — so both copy actions read the same way when pasted
+ * into notes or an AI chat.
+ */
+export interface PalaceExportSection {
+  palaceId: number
+  title: string
+  /** Plain-text mind map outline; empty when the palace has no document. */
+  outline: string
+  /** Every question in the palace bank, not only the round's wrong ones. */
+  questions: readonly PalaceQuizQuestion[]
+}
+
+export interface AttackPalaceSection {
+  palaceId: number
+  title: string
+  editorDoc: unknown
+  questions?: readonly PalaceQuizQuestion[]
+}
+
+export function resolveAttackBindings(question: PalaceQuizQuestion, bindings: readonly QuizNodeBindingEdge[], fallbackPalaceId?: number | null) {
+  const matched = bindings.filter((binding) => binding.question_id === question.id)
+  if (!matched.length) throw new Error(`题目 ${question.id} 缺少真实节点绑定，未复制。`)
+  return matched.map((binding) => {
+    const palaceId = binding.target_palace_id ?? binding.palace_id ?? question.palace_id ?? fallbackPalaceId
+    if (!Number.isInteger(palaceId) || palaceId! <= 0) throw new Error(`题目 ${question.id} 无法确定绑定宫殿，未复制。`)
+    if (typeof binding.node_uid !== 'string' || !binding.node_uid.trim()) throw new Error(`题目 ${question.id} 的绑定缺少真实节点 ID，未复制。`)
+    return { palaceId: palaceId as number, nodeId: binding.node_uid }
+  }).sort((a, b) => a.palaceId - b.palaceId || (a.nodeId < b.nodeId ? -1 : a.nodeId > b.nodeId ? 1 : 0))
+}
+
+export function buildTieredRemediationPackText({
+  strategy,
+  roundNumber,
+  unitDiagnoses = [],
+  priorRoundWrongs = [],
+  questions,
+  palaces,
+  bindings,
+  questionStates,
+  fallbackPalaceId,
+  packConfig,
+}: {
+  strategy: RemediationPromptStrategy
+  roundNumber: number
+  unitDiagnoses?: readonly UnitDiagnosisContext[]
+  priorRoundWrongs?: readonly PriorRoundWrongRecord[]
+  questions: readonly PalaceQuizQuestion[]
+  palaces: readonly AttackPalaceSection[]
+  bindings: readonly QuizNodeBindingEdge[]
+  questionStates: Readonly<Record<number, QuizRuntimeState>>
+  fallbackPalaceId?: number | null
+  packConfig?: Partial<AttackPackConfig>
+}) {
+  const materialScope = packConfig?.materialScope ?? 'wrong_with_mindmap'
+  const includeAnswerInfo = packConfig?.includeAnswerInfo ?? true
+  const includeMindmap = materialScope !== 'wrong_only'
+  const nodes = new Map<number, Map<string, string>>()
+  const outlines = includeMindmap
+    ? palaces.map((palace) => {
+        const outline = buildMindMapOutlineText(palace.editorDoc, { title: palace.title, includeNodeIds: false })
+        const nodeNames = new Map<string, string>()
+        const doc = typeof palace.editorDoc === 'string' ? JSON.parse(palace.editorDoc) : palace.editorDoc
+        if (!doc?.root) throw new Error(`宫殿 ${palace.palaceId} 缺少完整导图，未复制。`)
+        const walk = (node: { data?: Record<string, unknown>; children?: unknown }) => {
+          const id = (node.data?.uid || node.data?.memoryAnkiId) as string
+          if (!id) throw new Error(`宫殿 ${palace.palaceId} 的导图节点缺少 ID，未复制。`)
+          if (nodeNames.has(id)) throw new Error(`宫殿 ${palace.palaceId} 存在重复节点 ID：${id}，未复制。`)
+          nodeNames.set(id, stripMindMapHtml(node.data?.text).replace(/\s*\n\s*/g, ' ').trim())
+          if (Array.isArray(node.children)) node.children.forEach((child) => { if (child && typeof child === 'object') walk(child) })
+        }
+        walk(doc.root)
+        nodes.set(palace.palaceId, nodeNames)
+        return `宫殿：${palace.title || palace.palaceId}\n${outline}`
+      })
+    : []
+
+  const details = questions.map((question, index) => {
+    let boundNodes: Array<{ palace_id: number; node_id: string; node_name: string }>
+    if (includeMindmap) {
+      boundNodes = resolveAttackBindings(question, bindings, fallbackPalaceId).map(({ palaceId, nodeId }) => {
+        const nodeNames = nodes.get(palaceId)
+        if (!nodeNames?.has(nodeId)) {
+          throw new Error(`题目 ${question.id} 的绑定节点 ${nodeId} 不在宫殿 ${palaceId} 的完整导图中，未复制。`)
+        }
+        return { palace_id: palaceId, node_id: nodeId, node_name: nodeNames.get(nodeId) || '导图节点' }
+      })
+    } else {
+      const matched = bindings.filter((b) => b.question_id === question.id && b.node_uid)
+      if (matched.length > 0) {
+        boundNodes = matched.map((b) => ({
+          palace_id: b.palace_id ?? question.palace_id ?? fallbackPalaceId ?? 0,
+          node_id: b.node_uid,
+          node_name: '导图节点',
+        }))
+      } else {
+        boundNodes = [{
+          palace_id: question.palace_id ?? fallbackPalaceId ?? 0,
+          node_id: 'root',
+          node_name: '导图节点',
+        }]
+      }
+    }
+    return [
+      `original_question_id: ${question.id}`,
+      `知识点：${[...new Set(boundNodes.map((node) => node.node_name))].join("；")}`,
+      buildQuizQuestionCopyBlock(question, index),
+      ...(includeAnswerInfo ? [formatQuizAnswerInfo(question, questionStates[question.id])] : []),
+    ].join('\n')
+  })
+
+  const fullBankSections = materialScope === 'wrong_with_full_palace'
+    ? palaces
+        .filter((palace) => (palace.questions?.length ?? 0) > 0)
+        .map((palace) => {
+          const bank = (palace.questions ?? [])
+            .map((q, idx) => buildQuizQuestionCopyBlock(q, idx))
+            .join('\n\n')
+          return `宫殿：${palace.title || palace.palaceId}（共 ${palace.questions?.length ?? 0} 题）\n\n${bank}`
+        })
+    : []
+
+  const promptHeader = buildRemediationPromptHeader({
+    strategy,
+    roundNumber,
+    unitDiagnoses,
+    priorRoundWrongs,
+    packConfig,
+  })
+  return [
+    ...(promptHeader ? [promptHeader] : []),
+    ...(outlines.length > 0 ? ['【完整知识思维导图】', ...outlines] : []),
+    ...(fullBankSections.length > 0 ? ['【涉及宫殿已有题库（请勿重复原题）】', ...fullBankSections] : []),
+    '【错题与当次作答记录】',
+    ...details,
+  ].join('\n\n')
+}
+
+const SECTION_SEPARATOR = '\n\n────────\n\n'
+
+function palaceTitle(section: PalaceExportSection) {
+  return section.title.trim() || `宫殿 ${section.palaceId}`
+}
+
+function markWrongBlock(question: PalaceQuizQuestion, index: number, wrongIds: ReadonlySet<number>) {
+  const block = buildQuizQuestionCopyBlock(question, index)
+  if (!wrongIds.has(question.id)) return block
+  const [firstLine, ...rest] = block.split('\n')
+  return [`${firstLine}（本轮答错）`, ...rest].join('\n')
+}
+
+export function buildWrongQuestionsText(wrongQuestions: readonly PalaceQuizQuestion[]) {
+  return [
+    `本轮错题（${wrongQuestions.length} 道）`,
+    ...wrongQuestions.map((question, index) => buildQuizQuestionCopyBlock(question, index)),
+  ].join('\n\n')
+}
+
+export function buildWrongQuestionsWithPalacesText({
+  wrongQuestions,
+  palaces,
+  questionStates,
+}: {
+  wrongQuestions: readonly PalaceQuizQuestion[]
+  palaces: readonly PalaceExportSection[]
+  questionStates?: Readonly<Record<number, QuizRuntimeState>>
+}) {
+  const wrongIds = new Set(wrongQuestions.map((question) => question.id))
+  const sections = [questionStates
+    ? [`本轮错题（${wrongQuestions.length} 道）`, ...wrongQuestions.map((question, index) => (
+      `${buildQuizQuestionCopyBlock(question, index)}\n${formatQuizAnswerInfo(question, questionStates[question.id])}`
+    ))].join('\n\n')
+    : buildWrongQuestionsText(wrongQuestions)]
+
+  for (const palace of palaces) {
+    const lines = [`宫殿：${palaceTitle(palace)}`]
+    const outline = palace.outline.trim()
+    if (outline) lines.push('', '脑图', outline)
+    if (palace.questions.length > 0) {
+      lines.push('', `全部题目（${palace.questions.length} 道）`)
+      for (const [index, question] of palace.questions.entries()) {
+        const block = markWrongBlock(question, index, wrongIds)
+        lines.push('', questionStates && questionStates[question.id]
+          ? `${block}\n${formatQuizAnswerInfo(question, questionStates[question.id])}`
+          : block)
+      }
+    }
+    sections.push(lines.join('\n'))
+  }
+
+  return sections.join(SECTION_SEPARATOR)
+}

@@ -1,0 +1,204 @@
+/**
+ * Explicit in-section page hierarchy for the primary nav sections.
+ *
+ * Left-top 后退/前进 is section-scoped (not global browser history). When the
+ * visit stack is thin (refresh / deep link), we still walk these parents so
+ * each level has a clear "one step up".
+ *
+ * Hierarchy sketch:
+ *
+ *  随心 freestyle
+ *    /freestyle
+ *      └─ immersive feed (/freestyle)
+ *
+ *
+ *  知识 palaces
+ *    /palaces                          ← 学科书架（封面）
+ *      ├─ /palaces/list[?subjectId]    ← 某一本书内的宫殿列表
+ *      │    ├─ /palaces/:id            ← 单宫殿查看
+      │    └─ /palaces/:id/review ← 单宫殿复习（复用随心前端，不是随心页）
+ *      └─ /knowledge[?subjectId]       ← 知识树编辑
+ *
+ *  英语 english
+ *    /english/listening
+ *      └─ /english/listening/courses/:id
+ *
+ *  创建 knowledge
+ *    /palaces/new
+ *      └─ /palaces/:id/edit
+ *           └─ /palaces/:id/quiz
+ *
+ *  进度 progress
+ *    /dashboard  今日学案
+ *      ├─ /progress  学习进度
+ *      └─ /exam      考试作战室
+ */
+import {
+  getNavigationSectionRoot,
+  readNavigationPathname,
+  resolveNavigationSection,
+  type NavigationSectionKey,
+} from './navigationSection'
+
+const SECTION_LABELS: Record<NavigationSectionKey, string> = {
+  'quiz-flow': '刷题流',
+  palaces: '知识',
+  knowledge: '创建',
+  progress: '进度',
+}
+
+export function getNavigationSectionLabel(section: NavigationSectionKey): string {
+  return SECTION_LABELS[section]
+}
+
+function stripTrailingSlash(pathname: string) {
+  if (!pathname || pathname === '/') return pathname || '/'
+  return pathname.replace(/\/+$/, '') || '/'
+}
+
+/** Parse fullPath into pathname + search (hash ignored for hierarchy). */
+export function splitNavigationFullPath(fullPath: string): { pathname: string; search: string } {
+  const queryIndex = fullPath.indexOf('?')
+  const hashIndex = fullPath.indexOf('#')
+  let pathEnd = fullPath.length
+  if (queryIndex >= 0) pathEnd = Math.min(pathEnd, queryIndex)
+  if (hashIndex >= 0) pathEnd = Math.min(pathEnd, hashIndex)
+  const pathname = stripTrailingSlash(fullPath.slice(0, pathEnd) || '/')
+  let search = ''
+  if (queryIndex >= 0) {
+    const searchEnd = hashIndex >= 0 && hashIndex > queryIndex ? hashIndex : fullPath.length
+    search = fullPath.slice(queryIndex, searchEnd)
+  }
+  return { pathname, search }
+}
+
+function withSearch(pathname: string, search = ''): string {
+  return `${pathname}${search}`
+}
+
+/**
+ * Immediate parent path within the same primary section, or null at the
+ * section home (or outside primary nav).
+ */
+export function resolveSectionHierarchicalParent(fullPath: string): string | null {
+  const { pathname, search } = splitNavigationFullPath(fullPath)
+  const section = resolveNavigationSection(pathname)
+  if (!section) return null
+
+  const root = getNavigationSectionRoot(section)
+  if (pathname === root) {
+    // Query-only variants of the section home still count as "one level deep"
+    // only when they meaningfully change the page (none today on roots).
+    return null
+  }
+
+  // ── 刷题流 ─────────────────────────────────────
+  if (section === 'quiz-flow') {
+    return root
+  }
+
+  // ── 知识（学科书架） ──────────────────────────────────
+  if (section === 'palaces') {
+    if (pathname === '/palaces/list') return root
+    if (/^\/palaces\/\d+\/review$/.test(pathname)) {
+      const subjectId = new URLSearchParams(search.startsWith('?') ? search.slice(1) : search).get(
+        'subjectId',
+      )
+      if (subjectId && /^\d+$/.test(subjectId)) {
+        return `/palaces/list?subjectId=${subjectId}`
+      }
+      return '/palaces'
+    }
+    if (/^\/palaces\/\d+$/.test(pathname)) {
+      // Prefer returning into the subject book when we know the binding.
+      const subjectId = new URLSearchParams(search.startsWith('?') ? search.slice(1) : search).get(
+        'subjectId',
+      )
+      if (subjectId && /^\d+$/.test(subjectId)) {
+        return `/palaces/list?subjectId=${subjectId}`
+      }
+      return '/palaces/list'
+    }
+    if (pathname === '/knowledge' || pathname.startsWith('/knowledge/')) return root
+    return root
+  }
+
+  // ── 创建 ──────────────────────────────────────────────
+  if (section === 'knowledge') {
+    if (/^\/palaces\/\d+\/quiz$/.test(pathname)) {
+      const id = pathname.match(/^\/palaces\/(\d+)\/quiz$/)?.[1]
+      return id ? `/palaces/${id}/edit` : root
+    }
+    if (/^\/palaces\/\d+\/edit$/.test(pathname)) return root
+    if (pathname === '/palaces/new') return null
+    return root
+  }
+
+  // ── 进度 ──────────────────────────────────────────────
+  if (section === 'progress') {
+    if (pathname === '/' || pathname === '/dashboard') return null
+    return root
+  }
+
+  return null
+}
+
+/**
+ * Full ancestor chain from section root to the current path (inclusive).
+ * Used to seed section history on deep landings so 后退 can walk levels.
+ */
+export function getSectionHierarchyChain(fullPath: string): string[] {
+  const { pathname, search } = splitNavigationFullPath(fullPath)
+  const section = resolveNavigationSection(pathname)
+  if (!section) return [withSearch(pathname, search)]
+
+  const seen = new Set<string>()
+  const chain: string[] = []
+  let cursor = withSearch(pathname, search)
+
+  for (let guard = 0; guard < 10; guard += 1) {
+    if (seen.has(cursor)) break
+    seen.add(cursor)
+    chain.unshift(cursor)
+    const parent = resolveSectionHierarchicalParent(cursor)
+    if (!parent) break
+    cursor = parent
+  }
+
+  const root = getNavigationSectionRoot(section)
+  if (chain[0] !== root) {
+    chain.unshift(root)
+  }
+  return chain
+}
+
+export function isAtSectionHierarchyRoot(fullPath: string): boolean {
+  const { pathname } = splitNavigationFullPath(fullPath)
+  const section = resolveNavigationSection(pathname)
+  if (!section) return true
+  return pathname === getNavigationSectionRoot(section)
+}
+
+/** Human-readable label for a full path (tooltips / history chrome). */
+export function describeNavigationPath(fullPath: string): string {
+  const pathname = readNavigationPathname(fullPath)
+  if (pathname === '/palaces') return '学科书架'
+  if (pathname === '/palaces/list') return '学科宫殿列表'
+  if (pathname === '/knowledge' || pathname.startsWith('/knowledge/')) return '知识树编辑'
+  if (pathname === '/quiz-flow') return '刷题流'
+  if (pathname === '/palaces/new') return '创建入口'
+  if (/^\/palaces\/\d+\/edit$/.test(pathname)) return '宫殿编辑'
+  if (/^\/palaces\/\d+\/quiz$/.test(pathname)) return '宫殿测验'
+  if (/^\/palaces\/\d+\/review$/.test(pathname)) return '宫殿复习'
+  if (/^\/palaces\/\d+$/.test(pathname)) return '宫殿详情'
+  if (pathname === '/progress') return '学习进度'
+  if (pathname === '/dashboard' || pathname === '/') return '今日学案'
+  return pathname
+}
+
+/** Human-readable parent target for tooltips. */
+export function describeSectionHierarchyParent(fullPath: string): string | null {
+  const parent = resolveSectionHierarchicalParent(fullPath)
+  if (!parent) return null
+  return describeNavigationPath(parent)
+}

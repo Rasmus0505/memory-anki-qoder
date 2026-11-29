@@ -1,0 +1,677 @@
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  /* System sans for Latin; CJK falls through to PingFang on Apple and the bundled Noto Sans SC elsewhere. */
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI Variable Text", "Segoe UI", "PingFang SC", "Noto Sans SC Variable", "Microsoft YaHei", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Code", "SFMono-Regular", "Menlo", "Consolas", "Liberation Mono", monospace;
+  /* Display voice: the book face of the study desk. Headings, figures, and the date rail. */
+  --font-display: "Noto Serif SC Variable", "Source Han Serif SC", "Songti SC", "STSong", "SimSun", ui-serif, Georgia, serif;
+
+  /*
+   * Paper and ink. The page is a warm sheet on a desk, the card is the same
+   * sheet lifted, the popover is paper over paper. Pine-ink primary, cinnabar
+   * reserved for marks and urgency, jade and ochre for status.
+   */
+  --color-background: hsl(42 26% 95%);
+  --color-foreground: hsl(40 10% 10%);
+  --color-card: hsl(40 42% 98.5%);
+  --color-card-foreground: hsl(40 10% 10%);
+  --color-popover: hsl(40 45% 99%);
+  --color-popover-foreground: hsl(40 10% 10%);
+  --color-primary: hsl(168 44% 24%);
+  --color-primary-foreground: hsl(44 30% 96%);
+  --color-primary-soft: hsl(165 26% 91%);
+  --color-primary-strong: hsl(170 46% 17%);
+  --color-secondary: hsl(40 18% 90%);
+  --color-secondary-foreground: hsl(38 12% 22%);
+  --color-muted: hsl(40 18% 92%);
+  --color-muted-foreground: hsl(40 8% 40%);
+  --color-accent: hsl(40 20% 88%);
+  --color-accent-foreground: hsl(40 10% 16%);
+  --color-destructive: hsl(10 62% 44%);
+  --color-destructive-foreground: hsl(44 30% 96%);
+  --color-success: hsl(158 42% 30%);
+  --color-success-foreground: hsl(44 30% 96%);
+  --color-warning: hsl(35 72% 38%);
+  --color-warning-foreground: hsl(44 30% 96%);
+  --color-error: hsl(10 62% 44%);
+  --color-error-foreground: hsl(44 30% 96%);
+  --color-info: hsl(210 50% 36%);
+  --color-info-foreground: hsl(44 30% 96%);
+  --color-memory-strong: hsl(158 42% 30%);
+  --color-memory-medium: hsl(35 72% 38%);
+  --color-memory-weak: hsl(10 62% 44%);
+  --color-border: hsl(40 14% 82%);
+  --color-input: hsl(40 12% 70%);
+  --color-ring: hsl(168 44% 30%);
+  --color-radius: 0.5rem;
+
+  /* The correction pen: marks, deadlines, and the one emphatic figure per screen. */
+  --color-mark: hsl(10 62% 44%);
+  --color-mark-soft: hsl(10 60% 94%);
+
+  /* Rating tones shared by every review surface. */
+  --color-rate-again: hsl(10 62% 44%);
+  --color-rate-hard: hsl(35 72% 38%);
+  --color-rate-good: hsl(158 42% 30%);
+  --color-rate-easy: hsl(210 50% 36%);
+
+  /* Status semantics: each tone has a soft tint for fills and a strong ink for text on it. */
+  --color-success-soft: hsl(155 30% 91%);
+  --color-success-strong: hsl(158 44% 24%);
+  --color-warning-soft: hsl(40 60% 91%);
+  --color-warning-strong: hsl(32 66% 28%);
+  --color-danger-soft: hsl(10 60% 94%);
+  --color-danger-strong: hsl(8 60% 36%);
+  --color-info-soft: hsl(210 50% 93%);
+  --color-info-strong: hsl(210 50% 30%);
+
+  /* Memory strength ramp, weakest to strongest, plus states that are not yet rated. */
+  --color-memory-new: hsl(210 50% 36%);
+  --color-memory-untrained: hsl(40 6% 55%);
+
+  /* External AI remediation question distinction (cool indigo-teal tint over paper). */
+  --color-ai-surface: hsl(204 38% 96%);
+  --color-ai-border: hsl(210 42% 66%);
+  --color-ai-accent: hsl(222 52% 44%);
+  --color-ai-accent-soft: hsl(220 46% 92%);
+
+  /* Subject hues, cycled by subject index so one subject keeps one colour across screens. */
+  --color-subject-1: hsl(220 40% 42%);
+  --color-subject-2: hsl(174 40% 32%);
+  --color-subject-3: hsl(150 32% 34%);
+  --color-subject-4: hsl(300 24% 42%);
+  --color-subject-5: hsl(12 52% 42%);
+  --color-subject-6: hsl(38 62% 38%);
+
+  /* Surface and ink roles for cards, wells, and text hierarchy. */
+  --color-surface-raised: hsl(40 42% 98.5%);
+  --color-surface-sunken: hsl(40 20% 91%);
+  --color-ink-muted: var(--color-muted-foreground);
+  --color-ink-faint: hsl(40 6% 52%);
+
+  /* Immersive stage expressed as surface variants so overlays and pages share one vocabulary. */
+  --color-surface-stage: var(--color-stage);
+  --color-surface-stage-raised: var(--color-stage-raised);
+  --color-ink-stage: var(--color-stage-ink);
+  --color-ink-stage-muted: var(--color-stage-muted);
+
+  /* Freestyle immersive stage: the unlit study at night, theme independent. */
+  --color-stage: hsl(40 10% 6.5%);
+  --color-stage-raised: hsl(40 8% 10.5%);
+  --color-stage-overlay: hsl(40 10% 8% / 0.9);
+  --color-stage-line: hsl(45 20% 90% / 0.1);
+  --color-stage-line-strong: hsl(45 20% 90% / 0.18);
+  --color-stage-ink: hsl(44 22% 93%);
+  --color-stage-muted: hsl(42 8% 66%);
+  --color-stage-faint: hsl(40 6% 46%);
+  --color-stage-glow: hsl(38 70% 62%);
+
+  /* Paper surface for mind maps and card content; stays light in dark mode. */
+  --color-paper: hsl(42 32% 96%);
+  --color-paper-card: hsl(40 40% 99%);
+  --color-paper-line: hsl(40 14% 85%);
+  --color-paper-line-strong: hsl(40 10% 70%);
+  --color-paper-ink: hsl(40 10% 12%);
+  --color-paper-ink-soft: hsl(40 8% 30%);
+  --color-paper-muted: hsl(40 6% 44%);
+
+  /* PWA vertical quiz feed (StepFlow-inspired dark neon jelly palette). */
+  --color-qf-bg: #09090b;
+  --color-qf-surface-top: #18181d;
+  --color-qf-surface-bottom: #121216;
+  --color-qf-elevated: #1a1a1f;
+  --color-qf-sheet: #131317;
+  --color-qf-ink: #f4f4f5;
+  --color-qf-ink-strong: #fafafa;
+  --color-qf-ink-soft: #d4d4d8;
+  --color-qf-muted: #a1a1aa;
+  --color-qf-faint: #71717a;
+  --color-qf-ink-on-accent: #09090b;
+  --color-qf-border: rgb(255 255 255 / 0.08);
+  --color-qf-border-strong: rgb(255 255 255 / 0.18);
+  --color-qf-glass: rgb(255 255 255 / 0.04);
+  --color-qf-glass-hover: rgb(255 255 255 / 0.08);
+  --color-qf-highlight: rgb(255 255 255 / 0.07);
+  --color-qf-dot: rgb(255 255 255 / 0.06);
+  --color-qf-shimmer: rgb(255 255 255 / 0.85);
+  --color-qf-scrim: rgb(0 0 0 / 0.65);
+  --color-qf-shadow: rgb(0 0 0 / 0.72);
+  --color-qf-inset-dark: rgb(0 0 0 / 0.24);
+  --color-qf-sky: #5cc8ff;
+  --color-qf-violet: #a78bfa;
+  --color-qf-amber: #fbbf24;
+  --color-qf-ok: #34d399;
+  --color-qf-bad: #ff8a65;
+  --color-qf-variant: #f0abfc;
+  --color-qf-rose: #fb7185;
+
+  /* App shell geometry: md rail, lg sidebar and its collapsed rail, the floating inset, and the content gutter. */
+  --spacing-shell-rail: 5.5rem;
+  --spacing-shell-sidebar: 15.5rem;
+  --spacing-shell-sidebar-collapsed: 3.75rem;
+  --spacing-shell-inset: 0rem;
+  --spacing-shell-gutter: 1.5rem;
+  --spacing-shell-bottom-nav: 4.5rem;
+  --spacing-shell-main-rail: calc(var(--spacing-shell-inset) + var(--spacing-shell-rail) + var(--spacing-shell-gutter));
+  --spacing-shell-main-sidebar: calc(var(--spacing-shell-inset) + var(--spacing-shell-sidebar) + var(--spacing-shell-gutter));
+  --spacing-shell-main-collapsed: calc(var(--spacing-shell-inset) + var(--spacing-shell-sidebar-collapsed) + var(--spacing-shell-gutter));
+
+  /* 4 / 6 / 8 / 12 / 18 px: a printer's corner, not a bubble. */
+  --radius-sm: calc(var(--color-radius) - 4px);
+  --radius-md: calc(var(--color-radius) - 2px);
+  --radius-lg: var(--color-radius);
+  --radius-xl: calc(var(--color-radius) + 4px);
+  --radius-2xl: calc(var(--color-radius) + 10px);
+
+  /* Layered warm shadows: a tight contact line plus a wide, faint ink blur. */
+  --shadow-soft: 0 1px 2px hsl(40 30% 12% / 0.05);
+  --shadow-card: 0 1px 1px hsl(40 30% 12% / 0.04), 0 6px 16px -8px hsl(40 30% 12% / 0.1), 0 20px 40px -24px hsl(40 30% 12% / 0.12);
+  --shadow-popover: 0 0 0 1px hsl(40 30% 12% / 0.05), 0 10px 24px -8px hsl(40 30% 12% / 0.12), 0 32px 64px -24px hsl(40 30% 12% / 0.2);
+  --shadow-floating: 0 0 0 1px hsl(40 30% 12% / 0.05), 0 32px 80px -20px hsl(40 30% 12% / 0.28);
+  --shadow-lift: 0 1px 2px hsl(40 30% 12% / 0.05), 0 12px 24px -10px hsl(40 30% 12% / 0.12), 0 28px 48px -20px hsl(40 30% 12% / 0.16);
+  --shadow-glow: 0 0 0 1px hsl(168 44% 24% / 0.28), 0 8px 24px -8px hsl(168 44% 24% / 0.4);
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-out-back: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-in-out-soft: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-spring-soft: cubic-bezier(0.22, 1.2, 0.36, 1);
+
+  --duration-instant: 90ms;
+  --duration-fast: 160ms;
+  --duration-base: 240ms;
+  --duration-slow: 420ms;
+}
+
+/* Real spring curves where the engine supports linear() easing. */
+@supports (animation-timing-function: linear(0, 1)) {
+  :root {
+    --ease-spring: linear(0, 0.009, 0.035 2.1%, 0.141, 0.281 6.7%, 0.723 12.9%, 0.938 16.7%, 1.017, 1.077, 1.121, 1.149 24.3%, 1.159, 1.163, 1.161, 1.154 29.9%, 1.129 32.8%, 1.051 39.6%, 1.017 43.1%, 0.991, 0.977 51%, 0.974 53.8%, 0.975 57.1%, 0.997 69.8%, 1.003 76.9%, 1.004 83.8%, 1);
+    --ease-spring-soft: linear(0, 0.013 0.6%, 0.05 1.2%, 0.2 2.5%, 0.43 4%, 0.72 6.2%, 0.87 7.9%, 0.97 9.9%, 1.03 12.1%, 1.06 14.6%, 1.065 17%, 1.05 21%, 1.02 26%, 1.004 32%, 0.998 40%, 1);
+  }
+}
+
+:root {
+  --memory-anki-mindmap-canvas: var(--color-paper);
+  --memory-anki-mindmap-dot: hsl(40 20% 30% / 0.12);
+  /* One paper grain, mixed into every ground so surfaces share the same sheet. */
+  --ma-grain: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='180' height='180' filter='url(%23n)' opacity='0.035'/></svg>");
+  --ma-page-wash: radial-gradient(120% 70% at 50% -18%, hsl(44 62% 88% / 0.55), transparent 62%);
+}
+
+.dark {
+  --memory-anki-mindmap-canvas: var(--color-paper);
+  --memory-anki-mindmap-dot: hsl(40 20% 30% / 0.12);
+  --ma-page-wash: radial-gradient(70% 45% at 82% -8%, hsl(36 60% 48% / 0.1), transparent 70%);
+  --color-background: hsl(210 10% 6%);
+  --color-foreground: hsl(44 20% 91%);
+  --color-card: hsl(210 10% 9%);
+  --color-card-foreground: hsl(44 20% 91%);
+  --color-popover: hsl(210 10% 11.5%);
+  --color-popover-foreground: hsl(44 20% 91%);
+  --color-primary: hsl(165 38% 62%);
+  --color-primary-foreground: hsl(170 40% 7%);
+  --color-primary-soft: hsl(168 24% 14%);
+  --color-primary-strong: hsl(165 46% 78%);
+  --color-secondary: hsl(210 9% 14%);
+  --color-secondary-foreground: hsl(44 14% 86%);
+  --color-muted: hsl(210 9% 12%);
+  --color-muted-foreground: hsl(44 8% 60%);
+  --color-accent: hsl(210 9% 16%);
+  --color-accent-foreground: hsl(44 14% 90%);
+  --color-destructive: hsl(12 70% 62%);
+  --color-destructive-foreground: hsl(170 40% 7%);
+  --color-success: hsl(158 40% 58%);
+  --color-success-foreground: hsl(170 40% 7%);
+  --color-warning: hsl(38 62% 60%);
+  --color-warning-foreground: hsl(170 40% 7%);
+  --color-error: hsl(12 70% 62%);
+  --color-error-foreground: hsl(170 40% 7%);
+  --color-info: hsl(210 45% 62%);
+  --color-info-foreground: hsl(170 40% 7%);
+  --color-memory-strong: hsl(158 40% 58%);
+  --color-memory-medium: hsl(38 62% 60%);
+  --color-memory-weak: hsl(12 70% 66%);
+  --color-border: hsl(210 9% 18%);
+  --color-input: hsl(210 9% 24%);
+  --color-ring: hsl(165 38% 62%);
+
+  --color-mark: hsl(14 68% 64%);
+  --color-mark-soft: hsl(10 30% 15%);
+
+  --color-rate-again: hsl(12 70% 66%);
+  --color-rate-hard: hsl(38 62% 62%);
+  --color-rate-good: hsl(158 40% 60%);
+  --color-rate-easy: hsl(210 45% 64%);
+
+  --color-success-soft: hsl(158 24% 13%);
+  --color-success-strong: hsl(156 44% 72%);
+  --color-warning-soft: hsl(36 30% 14%);
+  --color-warning-strong: hsl(40 72% 72%);
+  --color-danger-soft: hsl(10 30% 15%);
+  --color-danger-strong: hsl(10 70% 76%);
+  --color-info-soft: hsl(210 28% 15%);
+  --color-info-strong: hsl(210 55% 76%);
+
+  --color-memory-new: hsl(210 45% 62%);
+  --color-memory-untrained: hsl(44 5% 40%);
+
+  --color-ai-surface: hsl(220 20% 12%);
+  --color-ai-border: hsl(220 42% 44%);
+  --color-ai-accent: hsl(220 75% 74%);
+  --color-ai-accent-soft: hsl(222 36% 18%);
+
+  --color-subject-1: hsl(220 45% 64%);
+  --color-subject-2: hsl(172 34% 52%);
+  --color-subject-3: hsl(150 30% 52%);
+  --color-subject-4: hsl(300 34% 64%);
+  --color-subject-5: hsl(12 58% 62%);
+  --color-subject-6: hsl(38 62% 58%);
+
+  --color-surface-raised: hsl(210 10% 11.5%);
+  --color-surface-sunken: hsl(210 12% 4.5%);
+  --color-ink-faint: hsl(44 5% 42%);
+
+  /* Dark surfaces separate by a 1px top highlight as much as by shadow. */
+  --shadow-soft: 0 1px 2px rgb(0 0 0 / 0.45);
+  --shadow-card: inset 0 1px 0 hsl(44 30% 96% / 0.04), 0 1px 2px rgb(0 0 0 / 0.45), 0 12px 28px -10px rgb(0 0 0 / 0.55);
+  --shadow-popover: inset 0 1px 0 hsl(44 30% 96% / 0.05), 0 0 0 1px hsl(44 20% 90% / 0.06), 0 22px 48px -12px rgb(0 0 0 / 0.72);
+  --shadow-floating: inset 0 1px 0 hsl(44 30% 96% / 0.05), 0 0 0 1px hsl(44 20% 90% / 0.06), 0 32px 80px -16px rgb(0 0 0 / 0.78);
+  --shadow-lift: inset 0 1px 0 hsl(44 30% 96% / 0.05), 0 2px 4px rgb(0 0 0 / 0.45), 0 20px 40px -14px rgb(0 0 0 / 0.68);
+  --shadow-glow: 0 0 0 1px hsl(165 38% 62% / 0.35), 0 8px 28px -6px hsl(165 38% 50% / 0.45);
+}
+
+.dark body {
+  background:
+    var(--ma-page-wash),
+    var(--ma-grain),
+    var(--color-background);
+  background-attachment: fixed;
+}
+
+.dark .memory-anki-mindmap-frame.is-inset {
+  border-color: var(--color-paper-line);
+  background: var(--memory-anki-mindmap-canvas);
+  box-shadow:
+    inset 0 1px 0 hsl(0 0% 100% / 0.8),
+    0 18px 44px -10px rgb(0 0 0 / 0.5);
+}
+
+* { border-color: var(--color-border); }
+
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  background-color: var(--color-background);
+  background-image: var(--ma-page-wash), var(--ma-grain);
+  background-attachment: fixed;
+  color: var(--color-foreground);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  caret-color: var(--color-primary);
+}
+
+/* Titles speak in the book face; UI labels stay in the workhorse sans. */
+h1, h2, h3, h4 {
+  letter-spacing: -0.012em;
+  text-wrap: balance;
+}
+
+h1 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+/* Opt-in book face for figures, dates, and other display numerals. */
+.ma-figure {
+  font-family: var(--font-display);
+  font-variant-numeric: tabular-nums lining-nums;
+  letter-spacing: -0.01em;
+}
+
+.ma-display {
+  font-family: var(--font-display);
+  letter-spacing: 0.01em;
+}
+
+/* Figures that sit in columns or tick over must not jitter in width. */
+table,
+time,
+progress,
+[role='progressbar'],
+[role='timer'],
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+::selection {
+  background: color-mix(in oklab, var(--color-primary) 22%, transparent);
+  color: inherit;
+}
+
+:focus-visible {
+  outline-color: var(--color-ring);
+}
+
+/* The current section wears the ink tab in daylight and the pale wash at night. */
+.ma-nav-current {
+  background: var(--color-primary);
+  color: var(--color-primary-foreground);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.12),
+    0 1px 2px rgb(0 0 0 / 0.12);
+}
+
+.dark .ma-nav-current {
+  background: var(--color-primary-soft);
+  color: var(--color-primary-strong);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--color-primary) 26%, transparent);
+}
+
+/* The scrollbar, the caret, and the selection are part of the drawing. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in oklab, var(--color-foreground) 22%, transparent) transparent;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  border: 3px solid transparent;
+  border-radius: 999px;
+  background-clip: content-box;
+  background-color: color-mix(in oklab, var(--color-foreground) 20%, transparent);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: color-mix(in oklab, var(--color-foreground) 32%, transparent);
+}
+
+#root {
+  /* dvh follows the visible area as mobile browser chrome shows and hides; iOS overshoots 100vh. */
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+/* iOS Safari zooms the whole page when a text field is focused at a font-size under 16px.
+   Phones get 16px for text entry, including raw inputs that bypass the ui primitives; wider screens keep compact sizes. */
+@media (max-width: 767px) {
+  input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='color']):not([type='hidden']):not([type='button']):not([type='submit']):not([type='reset']),
+  textarea,
+  select {
+    font-size: 16px;
+  }
+}
+
+/* The map is the page. Radius, border, and shadow paint a card on whatever
+   parent is left uncovered — the cream sheet under the canvas. Only a dialog
+   preview opts back into that card with .is-inset. */
+.memory-anki-mindmap-frame:not(.is-inset) {
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: var(--memory-anki-mindmap-canvas) !important;
+  box-shadow: none !important;
+}
+
+.memory-anki-mindmap-frame.is-inset {
+  border: 1px solid var(--color-paper-line);
+  border-radius: 1rem;
+  background: var(--memory-anki-mindmap-canvas);
+  box-shadow:
+    inset 0 1px 0 hsl(0 0% 100% / 0.9),
+    var(--shadow-card);
+}
+
+
+/* ---- Base controls: global click feedback, form controls, focus ---- */
+/* === GLOBAL CLICK FEEDBACK === */
+
+/* Card hover lift */
+.hover\:shadow-md:hover {
+  transition: box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+/* Select / dropdown */
+select {
+  cursor: pointer;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%23737a8c' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  padding-right: 32px;
+}
+
+/* Range slider */
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--color-secondary);
+  outline: none;
+  cursor: pointer;
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 18px; height: 18px;
+  border-radius: 50%;
+  background: var(--color-primary);
+  border: 2px solid white;
+  box-shadow: 0 0 0 1px hsl(228 30% 12% / 0.08), 0 2px 6px hsl(228 30% 12% / 0.2);
+  cursor: pointer;
+  transition: transform 0.1s ease;
+}
+input[type="range"]::-webkit-slider-thumb:active {
+  transform: scale(1.2);
+}
+
+/* Checkbox */
+input[type="checkbox"] {
+  accent-color: var(--color-primary);
+  cursor: pointer;
+}
+input[type="radio"] {
+  accent-color: var(--color-primary);
+  cursor: pointer;
+}
+
+/* Toast entrance */
+[data-sonner-toaster] {
+  --toast-transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Sidebar nav item */
+nav a {
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+/* === GLOBAL DOPAMINE FEEDBACK LAYER === */
+
+:root {
+  --memory-anki-feedback-ease: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+button,
+a[href],
+input,
+textarea,
+select,
+summary,
+[role="button"],
+[role="link"],
+[role="switch"],
+[role="tab"] {
+  transition:
+    transform 0.2s var(--memory-anki-feedback-ease),
+    translate 0.2s var(--memory-anki-feedback-ease),
+    scale 0.2s var(--memory-anki-feedback-ease),
+    box-shadow 0.2s var(--memory-anki-feedback-ease),
+    border-color 0.2s var(--memory-anki-feedback-ease),
+    background-color 0.2s var(--memory-anki-feedback-ease),
+    color 0.2s var(--memory-anki-feedback-ease);
+  transform-origin: center;
+}
+
+button:active:not([disabled]),
+[role="button"]:active {
+  transform: scale(0.97);
+  transition-duration: 80ms;
+}
+
+/* One focus ring for keyboard users everywhere: 2px ring hugging the control.
+   In the base layer so a component's own focus-visible utilities still win. */
+@layer base {
+  :where(button, a[href], summary, [role="button"], [role="link"], [role="tab"], [role="switch"], [role="menuitem"], [role="option"]):focus-visible {
+    outline: 2px solid color-mix(in oklab, var(--color-ring) 70%, transparent);
+    outline-offset: 2px;
+  }
+}
+
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible,
+[contenteditable="true"]:focus-visible {
+  border-color: color-mix(in oklab, var(--color-ring) 60%, var(--color-input));
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-ring) 18%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button:active:not([disabled]),
+  [role="button"]:active {
+    transform: none;
+  }
+}
+
+/* iOS Safari/PWA trusted-tap switch overlay (ios-haptics). */
+[data-haptic-trigger] {
+  z-index: 1;
+  border-radius: inherit;
+  cursor: inherit;
+}
+
+:root[data-haptics="off"] [data-haptic-trigger],
+:disabled > [data-haptic-trigger],
+[aria-disabled="true"] > [data-haptic-trigger] {
+  pointer-events: none;
+}
+
+/* === QUIZ REMEDIATION & CAUSAL TELEMETRY === */
+.ma-ai-quiz-card {
+  position: relative;
+  border-color: color-mix(in oklab, var(--color-ai-border) 55%, var(--color-border));
+  background: linear-gradient(180deg, var(--color-ai-surface) 0%, var(--color-card) 38%);
+}
+
+.ma-ai-quiz-card::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3px;
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--color-ai-accent) 0 10px,
+    transparent 10px 15px,
+    var(--color-warning) 15px 25px,
+    transparent 25px 30px
+  );
+  opacity: 0.78;
+  pointer-events: none;
+}
+
+@keyframes ma-stamp-pop {
+  0% { transform: scale(1.06); opacity: 0.4; }
+  60% { transform: scale(0.985); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+@keyframes ma-ledger-flash {
+  0% { background-color: color-mix(in oklab, var(--color-primary) 22%, transparent); }
+  100% { background-color: transparent; }
+}
+
+@keyframes ma-receipt-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.ma-stamp-pop {
+  animation: ma-stamp-pop 280ms var(--ease-spring-soft) both;
+}
+
+.ma-ledger-flash {
+  animation: ma-ledger-flash 650ms ease-out both;
+}
+
+.ma-receipt-in {
+  animation: ma-receipt-in 200ms var(--ease-out-expo) both;
+}
+
+@keyframes ma-jelly-pop {
+  0% { transform: scale(0.94); }
+  45% { transform: scaleX(1.03) scaleY(0.97); }
+  75% { transform: scaleX(0.99) scaleY(1.02); }
+  100% { transform: scale(1); }
+}
+
+@keyframes ma-jelly-shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-5px); }
+  45% { transform: translateX(5px); }
+  70% { transform: translateX(-3px); }
+  88% { transform: translateX(2px); }
+}
+
+.ma-jelly-chip {
+  transition:
+    transform 160ms var(--ease-spring-soft),
+    border-color 160ms ease,
+    background-color 160ms ease,
+    color 160ms ease;
+}
+
+.ma-jelly-chip:active:not(:disabled) {
+  transform: scaleX(1.025) scaleY(0.96);
+}
+
+.ma-jelly-pop {
+  animation: ma-jelly-pop 240ms var(--ease-spring-soft) both;
+}
+
+.ma-jelly-shake {
+  animation: ma-jelly-shake 280ms ease-out both;
+}
+
+.ma-pair-tone-0 { border-color: color-mix(in oklab, var(--color-subject-1) 55%, transparent); background-color: color-mix(in oklab, var(--color-subject-1) 12%, transparent); color: var(--color-subject-1); }
+.ma-pair-tone-1 { border-color: color-mix(in oklab, var(--color-subject-2) 55%, transparent); background-color: color-mix(in oklab, var(--color-subject-2) 12%, transparent); color: var(--color-subject-2); }
+.ma-pair-tone-2 { border-color: color-mix(in oklab, var(--color-subject-3) 55%, transparent); background-color: color-mix(in oklab, var(--color-subject-3) 12%, transparent); color: var(--color-subject-3); }
+.ma-pair-tone-3 { border-color: color-mix(in oklab, var(--color-subject-4) 55%, transparent); background-color: color-mix(in oklab, var(--color-subject-4) 12%, transparent); color: var(--color-subject-4); }
+.ma-pair-tone-4 { border-color: color-mix(in oklab, var(--color-subject-5) 55%, transparent); background-color: color-mix(in oklab, var(--color-subject-5) 12%, transparent); color: var(--color-subject-5); }
+.ma-pair-tone-5 { border-color: color-mix(in oklab, var(--color-subject-6) 55%, transparent); background-color: color-mix(in oklab, var(--color-subject-6) 12%, transparent); color: var(--color-subject-6); }
+
+@media (prefers-reduced-motion: reduce) {
+  .ma-stamp-pop,
+  .ma-ledger-flash,
+  .ma-receipt-in,
+  .ma-jelly-pop,
+  .ma-jelly-shake {
+    animation: none;
+  }
+  .ma-jelly-chip:active:not(:disabled) {
+    transform: none;
+  }
+}

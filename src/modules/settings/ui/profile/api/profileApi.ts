@@ -1,0 +1,77 @@
+import { API_BASE, request, uploadWithFormData } from '@/shared/api/http'
+import type {
+  BackupListResponse,
+  CreateBackupResponse,
+  FullImportPreviewResponse,
+  FullImportResponse,
+  ImportPalacesResponse,
+  RestoreBackupResponse,
+} from '@/shared/api/contracts'
+
+export function exportJsonUrl() {
+  return `${API_BASE}/export/json`
+}
+
+export function exportMarkdownUrl() {
+  return `${API_BASE}/export/markdown`
+}
+
+export function fullExportUrl() {
+  return `${API_BASE}/export/full`
+}
+
+export async function importFileApi(file: File, format: string) {
+  const form = new FormData()
+  form.append('file', file)
+  form.append('format', format)
+  return uploadWithFormData<ImportPalacesResponse>('/import', form, {
+    resourceKey: `import:file:${file.name}:${format}`,
+    description: `导入文件：${file.name}`,
+  })
+}
+
+export function getBackupsApi() {
+  return request<BackupListResponse>('/backups')
+}
+
+export function createBackupApi(reason = "manual") {
+  return request<CreateBackupResponse>('/backups/create', {
+    method: 'POST',
+    body: JSON.stringify({ reason }),
+    persistence: {
+      resourceKey: `backup:create:${reason}`,
+      description: '创建备份',
+      replayMode: 'manual',
+    },
+  })
+}
+
+export function restoreBackupApi(path: string) {
+  return request<RestoreBackupResponse>('/backups/restore-database', {
+    method: 'POST',
+    body: JSON.stringify({ path }),
+    persistence: {
+      resourceKey: `backup:restore:${path}`,
+      description: '恢复数据库备份',
+      replayMode: 'manual',
+    },
+  })
+}
+
+export function previewFullImportApi(file: File) {
+  const form = new FormData()
+  form.append('file', file)
+  return uploadWithFormData<FullImportPreviewResponse>('/import/full/preview', form, {
+    resourceKey: 'backup:full-import-preview',
+    description: '校验全量导入包',
+  })
+}
+
+export function runFullImportApi(file: File) {
+  const form = new FormData()
+  form.append('file', file)
+  return uploadWithFormData<FullImportResponse>('/import/full', form, {
+    resourceKey: 'backup:full-import',
+    description: '执行全量导入',
+  })
+}
